@@ -1,5 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Optional
+import traceback
 from tabulate import tabulate
 import re
 import draft_kings as draft_kings
@@ -84,10 +86,7 @@ def run(config=None):
         csv_util.get_generated_at(config.override_csv_data)
     now = time_util.now()
     # todo In CSV override mode the live lines are still fetched and the console table printed using the current time; make an override run a pure re-render of the CSV
-    pickem_lines = pickem.get_pickem_lines(config.fetch_pickem)
-    os_lines = odds_shark.get_odds_shark_spreads(config.fetch_oddshark, now)
-    dk_lines = draft_kings.get_draft_kings_lines(config.fetch_draftkings, now)
-    espn_lines = espn_bet.get_espn_bet_lines(config.fetch_espnbet, now)
+    pickem_lines, os_lines, dk_lines, espn_lines = fetch_sources(config, now)
     print(VALUE_DIFF_DISCLAIMER)
     print(COVERS_DISCLAIMER)
 
@@ -117,6 +116,30 @@ def run(config=None):
     )
     storage.write_text(HTML_READOUT_KEY, html_text)
     return RunResult(week=nfl_week, csv_path=output_csv, html_path=HTML_READOUT_KEY)
+
+class SourceFetchError(ExceptionGroup):
+    """One or more sources failed; the message names each one and its error."""
+
+
+def fetch_sources(config, now):
+    sources = {
+        'Pickem': (pickem.get_pickem_lines, config.fetch_pickem),
+        'Odds Shark': (odds_shark.get_odds_shark_spreads, config.fetch_oddshark, now),
+        'Draft Kings': (draft_kings.get_draft_kings_lines, config.fetch_draftkings, now),
+        'ESPN Bet': (espn_bet.get_espn_bet_lines, config.fetch_espnbet, now),
+    }
+    with ThreadPoolExecutor(max_workers=len(sources)) as pool:
+        futures = {name: pool.submit(*call) for name, call in sources.items()}
+    failures = {name: future.exception() for name, future in futures.items() if future.exception() is not None}
+    if failures:
+        # Lambda's error response doesn't expand ExceptionGroup members, so log each traceback and name them in the message.
+        for name, err in failures.items():
+            print(f'{name} fetch failed:\n' + ''.join(traceback.format_exception(err)), end='')
+        summary = '; '.join(f'{name}: {type(err).__name__}: {err}' for name, err in failures.items())
+        count = len(failures)
+        raise SourceFetchError(f'{count} source{"s" if count > 1 else ""} failed: {summary}', list(failures.values()))
+    return tuple(future.result() for future in futures.values())
+
 
 def build_table(pickem_lines, dk_lines, espn_lines, os_lines):
     final_table = []
