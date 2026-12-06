@@ -71,6 +71,30 @@
         "fetch_espnbet": true,
         "fetch_oddshark": true
       }
+    },
+    {
+      "name": "pickem-sun-250pm-novdec",
+      "note": "Sunday 2:50 pm Central",
+      "schedule": "cron(50 20 ? NOV,DEC SUN 2026)",
+      "enabled": true,
+      "event": {
+        "fetch_pickem": true,
+        "fetch_draftkings": true,
+        "fetch_espnbet": true,
+        "fetch_oddshark": true
+      }
+    },
+    {
+      "name": "pickem-sun-250pm-jan",
+      "note": "Sunday 2:50 pm Central, final weeks",
+      "schedule": "cron(50 20 3,10 JAN ? 2027)",
+      "enabled": true,
+      "event": {
+        "fetch_pickem": true,
+        "fetch_draftkings": true,
+        "fetch_espnbet": true,
+        "fetch_oddshark": true
+      }
     }
   ]
 }

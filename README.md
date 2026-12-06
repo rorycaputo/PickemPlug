@@ -123,6 +123,21 @@ for f in pickem.html DK_markets_resp.json espn_markets_resp.json odds_shark.html
 done
 ```
 
+### Invoke
+
+Run the deployed function from your machine and print its log tail and response:
+
+```bash
+bash scripts/invoke-lambda.sh                      # invoke pickem:live with every fetch on
+bash scripts/invoke-lambda.sh --no-fetch-pickem    # skip one source
+```
+
+| Flag | Effect |
+|------|--------|
+| `--qualifier Q` | Alias or version to invoke (default: `live`) |
+| `--no-fetch-<source>` | Send `fetch_<source>: false`; `<source>` is `pickem`, `draftkings`, `espnbet` or `oddshark` |
+
+It waits for the run to finish, prints the last 4 KB of the log, then the response, and exits non-zero if the function returned an error. The function name, region and timeout come from `deploy/lambda.json` (override the path with `LAMBDA_CONFIG`).
 
 ### Schedule
 
@@ -144,7 +159,7 @@ bash scripts/deploy-schedule.sh --disable   # apply, but leave every rule disabl
 
 The function name and region come from `deploy/lambda.json`. The environment variables set there are unaffected.
 
-The shipped file runs a live fetch of all four sources three times a week for the rest of the 2026 regular season: Thursday 8 am and 6 pm Central, and Sunday 8 am Central, ending after Week 18 (Thursday Jan 7 and Sunday Jan 10, 2027). EventBridge rules use UTC and have no end date, so each run is split in two: a day-of-week cron for November and December, and exact dates for January. Central stays on standard time (UTC-6) throughout, so Thursday 6 pm is Friday 00:00 UTC (and Thursday Dec 31 6 pm is Jan 1 00:00 UTC). Scheduling next season means editing the dates in the file.
+The shipped file runs a live fetch of all four sources four times a week for the rest of the 2026 regular season: Thursday 8 am and 6 pm Central, and Sunday 8 am and 2:50 pm Central, ending after Week 18 (Thursday Jan 7 and Sunday Jan 10, 2027). EventBridge rules use UTC and have no end date, so each run is split in two: a day-of-week cron for November and December, and exact dates for January. Central stays on standard time (UTC-6) throughout, so Thursday 6 pm is Friday 00:00 UTC (and Thursday Dec 31 6 pm is Jan 1 00:00 UTC). Scheduling next season means editing the dates in the file.
 
 In addition to the deploy permissions above, the user needs `events:PutRule`, `PutTargets`, `RemoveTargets`, `DescribeRule`, `ListRules`, `ListTargetsByRule` and `DeleteRule`, plus `lambda:AddPermission`, `RemovePermission` and `GetPolicy`.
 
